@@ -1,0 +1,37 @@
+name: PR Copilot
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-copilot-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r pr_copilot/requirements.txt
+      - name: Run unit tests
+        run: python -m unittest discover -s pr_copilot/tests -v
+      - name: Review pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PR_COPILOT_MODEL: gpt-4o-mini
+          PR_COPILOT_DRY_RUN: ${{ vars.PR_COPILOT_DRY_RUN || 'true' }}
+        run: python -m pr_copilot.main
+
