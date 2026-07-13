@@ -26,6 +26,37 @@ Dry-run is the default: it fetches the real diff and runs the real agents but on
 
 The bot stores a stable marker in each inline comment and skips that finding on later runs. Edit `.github/pr-copilot-rules.md` to tune architecture review for the repository.
 
+## Reusable action
+
+After the reusable-action branch is merged, another repository only needs this workflow:
+
+```yaml
+name: PR Copilot
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Read the changed files and publish inline review comments.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gulshan0901/Ecommerce/pr_copilot@main
+        with:
+          github-token: ${{ github.token }}
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          dry-run: ${{ vars.PR_COPILOT_DRY_RUN || 'true' }}
+```
+
+Pin production consumers to a release tag such as `@v1` instead of `@main` once a release has been published.
+
 ## Limitations
 
 - GitHub omits `patch` for some binary or very large files; those files are skipped.
