@@ -1,0 +1,54 @@
+name: PR Copilot Review
+description: Multi-agent pull request review with LangGraph, OpenAI, and inline GitHub comments
+author: Gulashan Kumar
+
+branding:
+  icon: git-pull-request
+  color: purple
+
+inputs:
+  github-token:
+    description: GitHub token used to read the diff and post review comments
+    required: true
+  openai-api-key:
+    description: OpenAI API key used by the specialist review agents
+    required: true
+  model:
+    description: OpenAI model used for structured review output
+    required: false
+    default: gpt-4o-mini
+  dry-run:
+    description: Print findings without posting them to GitHub
+    required: false
+    default: "true"
+  house-rules:
+    description: Path to the repository architecture rules file
+    required: false
+    default: .github/pr-copilot-rules.md
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install PR Copilot dependencies
+      shell: bash
+      run: python -m pip install --disable-pip-version-check -r "$GITHUB_ACTION_PATH/requirements.txt"
+
+    - name: Run PR Copilot tests
+      shell: bash
+      run: PYTHONPATH="$GITHUB_ACTION_PATH/.." python -m unittest discover -s "$GITHUB_ACTION_PATH/tests" -v
+
+    - name: Review pull request
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        OPENAI_API_KEY: ${{ inputs.openai-api-key }}
+        PR_COPILOT_MODEL: ${{ inputs.model }}
+        PR_COPILOT_DRY_RUN: ${{ inputs.dry-run }}
+        PR_COPILOT_HOUSE_RULES: ${{ inputs.house-rules }}
+      run: PYTHONPATH="$GITHUB_ACTION_PATH/.." python -m pr_copilot.main
+
