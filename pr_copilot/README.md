@@ -37,6 +37,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
+# Read the changed files and publish inline review comments.
 permissions:
   contents: read
   pull-requests: write
